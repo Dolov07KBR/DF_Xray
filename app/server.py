@@ -83,8 +83,10 @@ class Request:
             return configured.rstrip("/")
         if config.BASE_URL:
             return config.BASE_URL
-        host = self.header("x-forwarded-host") or self.host
-        scheme = self.header("x-forwarded-proto") or self.scheme
+        forwarded_host = self.header("x-forwarded-host") if config.TRUST_PROXY else ""
+        forwarded_proto = self.header("x-forwarded-proto") if config.TRUST_PROXY else ""
+        host = forwarded_host or self.host
+        scheme = forwarded_proto or self.scheme
         return f"{scheme}://{host}".rstrip("/")
 
 
@@ -321,8 +323,10 @@ class Handler(BaseHTTPRequestHandler):
         if length > MAX_BODY:
             raise ApiError(413, "Слишком большой запрос")
         body = self.rfile.read(length) if length else b""
-        scheme = headers.get("x-forwarded-proto", "http").split(",")[0].strip()
-        host = headers.get("x-forwarded-host") or headers.get("host", "localhost")
+        forwarded_proto = headers.get("x-forwarded-proto", "") if config.TRUST_PROXY else ""
+        forwarded_host = headers.get("x-forwarded-host", "") if config.TRUST_PROXY else ""
+        scheme = forwarded_proto.split(",")[0].strip() if forwarded_proto else "http"
+        host = forwarded_host or headers.get("host", "localhost")
         return Request(
             method=self.command.upper(),
             path=urllib.parse.unquote(parsed.path or "/"),
@@ -360,7 +364,7 @@ class Handler(BaseHTTPRequestHandler):
             "Content-Security-Policy",
             "default-src 'self'; img-src 'self' data: blob:; "
             "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; "
-            "connect-src 'self'; font-src 'self' data:; frame-ancestors *; base-uri 'self'",
+            "connect-src 'self'; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'",
         )
         self.send_header("X-Robots-Tag", "noindex, nofollow")
         self.end_headers()

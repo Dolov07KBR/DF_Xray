@@ -16,6 +16,7 @@ from .utils import iso, now, sha256, token
 
 _ITERATIONS = 210_000
 _ALGO = "pbkdf2_sha256"
+_MIN_PASSWORD_LENGTH = 8
 
 
 def hash_password(password: str) -> str:
@@ -50,8 +51,8 @@ def create_admin(username: str, password: str) -> int:
     username = (username or "").strip()
     if not username:
         raise ValueError("Имя пользователя обязательно")
-    if len(password or "") < 4:
-        raise ValueError("Пароль должен быть не короче 4 символов")
+    if len(password or "") < _MIN_PASSWORD_LENGTH:
+        raise ValueError("Пароль должен быть не короче 8 символов")
     return db.run(
         "INSERT INTO admins(username, password_hash, created_at) VALUES(?,?,?)",
         (username, hash_password(password), iso()),
@@ -72,8 +73,8 @@ def find_admin(username: str):
 
 
 def set_password(admin_id: int, new_password: str) -> None:
-    if len(new_password or "") < 4:
-        raise ValueError("Пароль должен быть не короче 4 символов")
+    if len(new_password or "") < _MIN_PASSWORD_LENGTH:
+        raise ValueError("Пароль должен быть не короче 8 символов")
     db.run(
         "UPDATE admins SET password_hash = ? WHERE id = ?",
         (hash_password(new_password), admin_id),

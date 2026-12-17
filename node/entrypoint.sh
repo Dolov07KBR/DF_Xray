@@ -11,8 +11,9 @@ if [ -z "${DFX_NODE_TOKEN:-}" ]; then
   exit 2
 fi
 
-mkdir -p "$(dirname "${DFX_CONFIG_PATH:-/etc/xray/config.json}")"
-chown -R xray:xray "$(dirname "${DFX_CONFIG_PATH:-/etc/xray/config.json}")" 2>/dev/null || true
+config_dir=$(dirname "${DFX_CONFIG_PATH:-/etc/xray/config.json}")
+mkdir -p "$config_dir"
+chown -R xray:xray "$config_dir"
 
 echo "[dfxray-node] старт агента · панель ${DFX_PANEL_URL} · xray ${DFX_XRAY_BIN}"
-exec python3 /opt/dfxray/agent.py
+exec su-exec xray:xray python3 /opt/dfxray/agent.py
