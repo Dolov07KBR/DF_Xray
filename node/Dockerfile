@@ -14,7 +14,7 @@ ENV PYTHONUNBUFFERED=1 \
     DFX_CONFIG_PATH=/etc/xray/config.json \
     DFX_POLL=30
 
-RUN apk add --no-cache python3 ca-certificates tzdata curl unzip libcap-utils \
+RUN apk add --no-cache python3 ca-certificates tzdata curl unzip libcap-utils su-exec \
  && case "${TARGETARCH}" in \
       amd64) xray_arch="64" ;; \
       arm64) xray_arch="arm64-v8a" ;; \
@@ -47,7 +47,6 @@ ENV XRAY_LOCATION_ASSET=/usr/local/share/xray
 
 VOLUME ["/etc/xray"]
 EXPOSE 443 8443
-USER xray
 
 HEALTHCHECK --interval=45s --timeout=5s --start-period=20s --retries=3 \
   CMD pidof xray > /dev/null || exit 1
